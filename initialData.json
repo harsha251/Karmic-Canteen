@@ -1,0 +1,53 @@
+{
+  "users": {
+    "Harsha_karmic_com": {
+      "email": "Harsha@karmic.com",
+      "password": "Harsha123",
+      "name": "Harsha M"
+    }
+  },
+  "menu": {
+    "monday": {
+      "breakfast": "Idli, Sambar, Chutney",
+      "lunch": "Rice, Rasam, Veg Curry, Curd",
+      "snacks": "Tea, Biscuit",
+      "special": "Fruit Salad"
+    },
+    "tuesday": {
+      "breakfast": "Dosa, Chutney",
+      "lunch": "Chapati, Dal, Rice, Curd",
+      "snacks": "Samosa, Tea",
+      "special": "Sweet Pongal"
+    },
+    "wednesday": {
+      "breakfast": "Pongal, Chutney",
+      "lunch": "Rice, Sambar, Poriyal, Appalam",
+      "snacks": "Tea, Sandwich",
+      "special": "Payasam"
+    },
+    "thursday": {
+      "breakfast": "Poori, Aloo Curry",
+      "lunch": "Veg Biryani, Raita, Papad",
+      "snacks": "Tea, Pakoda",
+      "special": "Halwa"
+    },
+    "friday": {
+      "breakfast": "Upma, Chutney",
+      "lunch": "Rice, Rasam, Veg Fry, Curd",
+      "snacks": "Tea, Cake",
+      "special": "Kesari"
+    },
+    "saturday": {
+      "breakfast": "Paratha, Curd",
+      "lunch": "Tomato Rice, Fryums, Curd",
+      "snacks": "Tea, Chips",
+      "special": "Gulab Jamun"
+    },
+    "sunday": {
+      "breakfast": "Masala Dosa, Chutney",
+      "lunch": "Veg Pulao, Paneer Curry, Raita",
+      "snacks": "Tea, Puff",
+      "special": "Ice Cream"
+    }
+  }
+}

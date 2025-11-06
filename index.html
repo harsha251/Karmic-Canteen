@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Karmic Canteen • Employee & Admin</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+  :root{
+    --accent1:#ff7b00;
+    --accent2:#ff3b30;
+    --card-bg: rgba(255,255,255,0.95);
+    --muted:#6c757d;
+  }
+  body{
+    font-family: 'Poppins', Arial, sans-serif;
+    margin:0; min-height:100vh;
+    background: linear-gradient(135deg, #0f172a 0%, #071a52 50%, #001f3f 100%);
+    color:#0b1220;
+  }
+  .centered { max-width:1100px; margin:32px auto; padding:18px; }
+  .glass { background: var(--card-bg); border-radius:14px; padding:18px; box-shadow: 0 6px 20px rgba(2,6,23,0.4); }
+  header { color: white; margin-bottom:18px; text-align:center; }
+  h1 { margin:0; font-weight:700; letter-spacing:0.2px; color: #fff; }
+  .toggle { cursor:pointer; color:var(--accent1); text-decoration:underline; }
+  .btn-accent { background: linear-gradient(90deg,var(--accent1),var(--accent2)); color:white; border:0; }
+  .day-pill { background:#f1f5f9; padding:6px 10px; border-radius:12px; margin:3px; cursor:pointer;}
+  .menu-card { border-radius:12px; padding:12px; background: #ffffff; }
+  .small-muted { color: var(--muted); font-size:13px; }
+  .countdown { font-weight:700; color:#fffb; }
+  footer { margin-top:20px; color: #fff; text-align:center; font-size:14px; }
+  .disabled-overlay { pointer-events:none; opacity:0.55; }
+  #adminOrdersTable th, #adminOrdersTable td { font-size:13px; }
+</style>
+</head>
+<body>
+  <div class="centered">
+    <header>
+      <h1>Karmic Canteen</h1>
+      <p style="color:rgba(255,255,255,0.85); margin-top:6px">Save food. Reduce waste. Confirm your meal for tomorrow.</p>
+    </header>
+
+    <div id="app" class="glass">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <span class="small-muted">Next-day lock at</span> <strong class="countdown" id="lockTimeText">21:00 IST</strong>
+          &nbsp;•&nbsp; <span id="countdown" class="small-muted"></span>
+        </div>
+        <div><span id="authStatus" class="small-muted">Not logged in</span></div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div id="authBox" class="menu-card mb-3">
+            <div id="authTabs">
+              <div class="d-flex justify-content-between">
+                <h5 id="authTitle">Login</h5>
+                <div><small class="small-muted">Not employee? <span id="toggleAuth" class="toggle">Register</span></small></div>
+              </div>
+            </div>
+
+            <div id="loginForm" class="mt-3">
+              <input id="loginEmail" class="form-control mb-2" placeholder="Email (eg Harsha@karmic.com)">
+              <input id="loginPassword" type="password" class="form-control mb-2" placeholder="Password">
+              <div class="d-grid">
+                <button id="loginBtn" class="btn btn-accent mb-2">Login</button>
+              </div>
+              <div class="small-muted">Admin: <strong>admin@karmic.com</strong> / <strong>admin123</strong></div>
+              <div id="loginMsg" class="mt-2 small-muted"></div>
+            </div>
+
+            <div id="registerForm" class="mt-3" style="display:none">
+              <input id="regName" class="form-control mb-2" placeholder="Full name">
+              <input id="regEmail" class="form-control mb-2" placeholder="Email">
+              <input id="regPass" type="password" class="form-control mb-2" placeholder="Password (min 4)">
+              <div class="d-grid"><button id="registerBtn" class="btn btn-outline-primary">Register</button></div>
+              <div id="regMsg" class="mt-2 small-muted"></div>
+            </div>
+          </div>
+
+          <div class="menu-card">
+            <h6>Quick Actions</h6>
+            <div class="mb-2"><button id="logoutBtn" class="btn btn-light w-100" style="display:none">Logout</button></div>
+            <div class="mb-2"><button id="downloadReportBtn" class="btn btn-outline-secondary w-100">Download Tomorrow's CSV</button></div>
+            <div class="mt-2 small-muted">Contact: mmoger982@gmail.com | ☎ 9113522472</div>
+          </div>
+        </div>
+
+        <div class="col-md-8">
+          <div id="menuBox" class="menu-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div>
+                <div class="small-muted">Menu for</div>
+                <h4 id="menuDayLabel"></h4>
+                <div class="small-muted">Confirm for <span id="targetDateStr"></span> (tomorrow)</div>
+              </div>
+              <div class="text-end"><div id="lockBadge" class="small-muted">Open</div></div>
+            </div>
+
+            <div id="weekdayPills" class="mb-3"></div>
+            <div id="menuContent"></div>
+
+            <div class="mt-3 d-flex gap-2">
+              <button id="saveSelectionBtn" class="btn btn-accent">Save Selection</button>
+              <button id="clearSelectionBtn" class="btn btn-outline-danger">Clear My Selection</button>
+            </div>
+            <div id="saveMsg" class="mt-2 small-muted"></div>
+          </div>
+
+          <div id="adminBox" class="menu-card mt-3" style="display:none">
+            <h5>Admin • Edit Weekly Menu & View Orders</h5>
+            <div id="adminMenuEditor" class="mt-2"></div>
+            <hr>
+            <h6>Tomorrow's Confirmed Orders</h6>
+            <div id="adminOrdersContainer" style="max-height:300px; overflow:auto;">
+              <table id="adminOrdersTable" class="table table-sm table-striped">
+                <thead><tr><th>User</th><th>Breakfast</th><th>Lunch</th><th>Snacks</th><th>Special</th></tr></thead>
+                <tbody id="adminOrdersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer><div class="small-muted">Built for Karmic Solutions • Reduce waste • Confirm before 21:00 IST</div></footer>
+    </div>
+  </div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, get, set, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBGoxgN72I9kT8e_7cJfrZ7BmE7MVx5sC4",
+  authDomain: "karmic-canteen2.firebaseapp.com",
+  databaseURL: "https://karmic-canteen2-default-rtdb.firebaseio.com",
+  projectId: "karmic-canteen2",
+  storageBucket: "karmic-canteen2.firebasestorage.app",
+  messagingSenderId: "451311681409",
+  appId: "1:451311681409:web:3a8d5c920b3f992647b280"
+};
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const el = id => document.getElementById(id);
+const safeKey = email => String(email).replace(/[.#$[\]/@]/g,'_');
+
+function formatDateYYYY(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,'0')+"-"+String(d.getDate()).padStart(2,'0');}
+function weekdayNameLower(d){return d.toLocaleString('en-US',{weekday:'long'}).toLowerCase();}
+function getNextDateObj(){const n=new Date();n.setDate(n.getDate()+1);return n;}
+function getNextDateKey(){return formatDateYYYY(getNextDateObj());}
+function getNextWeekday(){return weekdayNameLower(getNextDateObj());}
+
+const MILLIS_HOUR=3600000, MILLIS_DAY=24*MILLIS_HOUR, IST_OFFSET_HOURS=5.5;
+function getNextLockUTCms(){
+  const nowUTC=Date.now();const istNowMs=nowUTC+IST_OFFSET_HOURS*MILLIS_HOUR;
+  const istNow=new Date(istNowMs);const y=istNow.getUTCFullYear(),m=istNow.getUTCMonth(),d=istNow.getUTCDate();
+  const lockUtcThisDay=Date.UTC(y,m,d,15,30,0);
+  if(nowUTC<lockUtcThisDay)return lockUtcThisDay;
+  return lockUtcThisDay+MILLIS_DAY;
+}
+function startCountdownUI(){
+  function update(){
+    const nowUTC=Date.now(),lockMs=getNextLockUTCms(),diff=lockMs-nowUTC;
+    if(diff<=0){
+      el('countdown').innerText='Locked';el('lockBadge').innerText='Selections Locked';
+      el('saveSelectionBtn').disabled=true;el('clearSelectionBtn').disabled=true;
+      el('lockTimeText').innerText='21:00 IST (locked)';
+    }else{
+      const hrs=Math.floor(diff/MILLIS_HOUR),mins=Math.floor((diff%MILLIS_HOUR)/60000),secs=Math.floor((diff%60000)/1000);
+      el('countdown').innerText=`${hrs}h ${mins}m ${secs}s until lock`;
+      el('lockBadge').innerText='Open';el('saveSelectionBtn').disabled=false;el('clearSelectionBtn').disabled=false;
+      el('lockTimeText').innerText='21:00 IST';
+    }
+  }
+  update();setInterval(update,1000);
+}
+
+const weekdays=['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+const pillsBox=el('weekdayPills');weekdays.forEach(day=>{const span=document.createElement('span');span.className='day-pill text-capitalize';span.innerText=day.slice(0,3);span.onclick=()=>showMenuFor(day);pillsBox.appendChild(span);});
+
+let menuDataCache={};
+async function loadFullMenuFromDB(){const snap=await get(ref(db,'menu'));menuDataCache=snap.exists()?snap.val():{};}
+
+function showMenuFor(dayKey){
+  el('menuDayLabel').innerText=dayKey.charAt(0).toUpperCase()+dayKey.slice(1);
+  el('targetDateStr').innerText=formatDateYYYY(getNextDateObj());
+  const menuContent=el('menuContent');menuContent.innerHTML='';
+  const dayMenu=menuDataCache[dayKey]||{};
+  ['breakfast','lunch','snacks','special'].forEach(meal=>{
+    const mealVal=dayMenu[meal]||'-';
+    const div=document.createElement('div');div.className='mb-2';
+    div.innerHTML=`<div class="d-flex justify-content-between align-items-center">
+      <div><div style="font-weight:600;text-transform:capitalize">${meal}</div><div class="small-muted">${mealVal}</div></div>
+      <div id="choice-${meal}"><select class="form-select form-select-sm" style="width:140px;">
+        <option value="No">No</option><option value="Yes">Yes</option>
+      </select></div></div>`;
+    menuContent.appendChild(div);
+  });
+  if(currentUser)loadUserSelectionForNextDay();
+}
+
+function getSelectionsFromUI(){const o={};['breakfast','lunch','snacks','special'].forEach(meal=>{const sel=el(`choice-${meal}`).querySelector('select');if(sel)o[meal]=sel.value;});return o;}
+async function saveSelectionToDB(){
+  if(!currentUser)return alert('Login first');
+  if(Date.now()>=getNextLockUTCms())return alert('Selections locked for next day');
+  await set(ref(db,`responses/${safeKey(currentUser.email)}/${getNextDateKey()}`),getSelectionsFromUI());
+  el('saveMsg').innerText='Saved ✓';setTimeout(()=>el('saveMsg').innerText='',2400);
+}
+async function loadUserSelectionForNextDay(){
+  const snap=await get(ref(db,`responses/${safeKey(currentUser.email)}/${getNextDateKey()}`));
+  if(!snap.exists())return;const data=snap.val();
+  ['breakfast','lunch','snacks','special'].forEach(meal=>{const sel=el(`choice-${meal}`).querySelector('select');if(sel&&data[meal])sel.value=data[meal];});
+}
+async function clearSelectionForNextDay(){
+  if(!currentUser)return;if(!confirm('Clear my selection for next day?'))return;
+  await set(ref(db,`responses/${safeKey(currentUser.email)}/${getNextDateKey()}`),null);
+  showMenuFor(getNextWeekday());
+}
+
+function renderAdminEditor(){
+  const c=el('adminMenuEditor');c.innerHTML='';
+  for(const day of weekdays){
+    const d=menuDataCache[day]||{breakfast:'',lunch:'',snacks:'',special:''};
+    const div=document.createElement('div');div.className='mb-3 p-3 border rounded';
+    div.innerHTML=`<h6 class="text-capitalize">${day}</h6>
+    <input class="form-control form-control-sm mb-2" id="admin-${day}-breakfast" value="${d.breakfast||''}" placeholder="breakfast">
+    <input class="form-control form-control-sm mb-2" id="admin-${day}-lunch" value="${d.lunch||''}" placeholder="lunch">
+    <input class="form-control form-control-sm mb-2" id="admin-${day}-snacks" value="${d.snacks||''}" placeholder="snacks">
+    <input class="form-control form-control-sm mb-2" id="admin-${day}-special" value="${d.special||''}" placeholder="special">
+    <button class="btn btn-sm btn-primary" onclick="saveMenuDay('${day}')">Save ${day}</button>`;
+    c.appendChild(div);
+  }
+}
+window.saveMenuDay=async(day)=>{
+  const b=el(`admin-${day}-breakfast`).value.trim(),l=el(`admin-${day}-lunch`).value.trim(),s=el(`admin-${day}-snacks`).value.trim(),sp=el(`admin-${day}-special`).value.trim();
+  await update(ref(db,`menu/${day}`),{breakfast:b,lunch:l,snacks:s,special:sp});
+  await loadFullMenuFromDB();renderAdminEditor();showMenuFor(getNextWeekday());
+  alert(`${day} saved`);
+};
+
+async function loadAdminOrders(){
+  const dateKey=getNextDateKey();const snap=await get(ref(db,'responses'));const all=snap.exists()?snap.val():{};
+  const tbody=el('adminOrdersBody');tbody.innerHTML='';
+  for(const userKey in all){
+    const userResp=all[userKey][dateKey];if(!userResp)continue;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${userKey.replace(/_/g,'@').split('@')[0]}</td>
+    <td>${userResp.breakfast||'-'}</td><td>${userResp.lunch||'-'}</td>
+    <td>${userResp.snacks||'-'}</td><td>${userResp.special||'-'}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+async function downloadCsvForNextDate(){
+  if(!currentUser?.isAdmin)return alert('Admin only');
+  const dateKey=getNextDateKey();const snap=await get(ref(db,'responses'));const all=snap.exists()?snap.val():{};
+  let csv='user,breakfast,lunch,snacks,special\n';
+  for(const user in all){const data=all[user][dateKey];if(!data)continue;
+    csv+=`${user},${data.breakfast||''},${data.lunch||''},${data.snacks||''},${data.special||''}\n`;
+  }
+  const blob=new Blob([csv],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=`karmic-report-${dateKey}.csv`;a.click();URL.revokeObjectURL(url);
+}
+
+let currentUser=null;
+el('toggleAuth').onclick=()=>{
+  const reg=el('registerForm'),log=el('loginForm'),title=el('authTitle');
+  if(reg.style.display==='none'){reg.style.display='block';log.style.display='none';title.innerText='Register';el('toggleAuth').innerText='Back to Login';}
+  else{reg.style.display='none';log.style.display='block';title.innerText='Login';el('toggleAuth').innerText='Register';}
+};
+
+el('loginBtn').onclick=async()=>{
+  const email=el('loginEmail').value.trim(),pass=el('loginPassword').value.trim();
+  if(!email||!pass)return alert('Enter email & password');
+  if(email==='admin@karmic.com'&&pass==='admin123'){currentUser={email,isAdmin:true,name:'Admin'};afterLogin();return;}
+  const snap=await get(ref(db,`users/${safeKey(email)}`));
+  if(!snap.exists()){el('loginMsg').innerText='User not found';return;}
+  const data=snap.val();if(data.password!==pass){el('loginMsg').innerText='Invalid password';return;}
+  currentUser={email,name:data.name||email,isAdmin:false};afterLogin();
+};
+
+el('registerBtn').onclick=async()=>{
+  const name=el('regName').value.trim(),email=el('regEmail').value.trim(),pass=el('regPass').value.trim();
+  if(!email||!pass)return alert('Fill details');
+  const ukey=safeKey(email);await set(ref(db,`users/${ukey}`),{email,password:pass,name});
+  el('regMsg').innerText='Registered ✓';setTimeout(()=>{el('regMsg').innerText='';},2000);
+};
+
+el('logoutBtn').onclick=()=>{currentUser=null;el('authStatus').innerText='Logged out';el('logoutBtn').style.display='none';el('adminBox').style.display='none';showMenuFor(getNextWeekday());};
+
+async function afterLogin(){
+  el('authStatus').innerText=`Hi, ${currentUser.name}`;el('logoutBtn').style.display='block';
+  el('authBox').classList.add('disabled-overlay');
+  showMenuFor(getNextWeekday());
+  if(currentUser.isAdmin){el('adminBox').style.display='block';renderAdminEditor();loadAdminOrders();}
+}
+
+el('saveSelectionBtn').onclick=saveSelectionToDB;
+el('clearSelectionBtn').onclick=clearSelectionForNextDay;
+el('downloadReportBtn').onclick=downloadCsvForNextDate;
+
+(function init(){
+  startCountdownUI();
+  loadFullMenuFromDB().then(()=>{showMenuFor(getNextWeekday());});
+  setInterval(()=>{const nowUTC=Date.now();if(nowUTC>=getNextLockUTCms())location.reload();},60000);
+})();
+</script>
+</body>
+</html>
